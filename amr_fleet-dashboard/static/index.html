@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMR Fleet &amp; Task Dashboard</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #0c1119;
+    --panel: #121b27;
+    --line: #263548;
+    --text: #e8eef7;
+    --muted: #8fa2b8;
+    --cyan: #47d9e8;
+    --green: #47dfa0;
+    --red: #ff6474;
+    --amber: #ffc774;
+    font-family: Inter, ui-sans-serif, system-ui,
+                 -apple-system, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--line);
+    background: #101722;
+}
+
+h1 {
+    font-size: clamp(19px, 2.2vw, 27px);
+    letter-spacing: -.6px;
+    margin: 0 0 5px;
+}
+
+h2 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 650;
+}
+
+small, .muted {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.metrics {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.metric {
+    min-width: 108px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    padding: 10px 14px;
+}
+
+.metric span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.metric strong {
+    display: block;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    margin-top: 3px;
+}
+
+#fleetStatus {
+    font-size: 15px;
+    margin-top: 7px;
+}
+
+.active {
+    color: var(--green);
+}
+
+.stopped {
+    color: var(--red);
+}
+
+.connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+}
+
+.online .dot {
+    background: var(--green);
+    box-shadow: 0 0 8px #47dfa077;
+}
+
+main {
+    max-width: 1510px;
+    margin: auto;
+    padding: 22px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.panel {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 15px 17px;
+    border-bottom: 1px solid var(--line);
+}
+
+.map-body {
+    padding: 14px;
+}
+
+#map {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    background: #0c1420;
+    border-radius: 6px;
+    cursor: crosshair;
+    touch-action: manipulation;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 17px;
+    align-items: center;
+    padding: 13px 2px 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--color);
+}
+
+.swatch.round {
+    border-radius: 50%;
+}
+
+.path-key {
+    border-top: 2px dashed #a0aabd;
+    width: 18px;
+}
+
+.side {
+    display: grid;
+    gap: 16px;
+}
+
+.controls {
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+}
+
+.field {
+    display: grid;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+select, button {
+    font: inherit;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+}
+
+select {
+    min-width: 0;
+    width: 100%;
+    padding: 11px;
+    color: var(--text);
+    background: #0c1420;
+}
+
+button {
+    font-weight: 700;
+    cursor: pointer;
+    padding: 11px 12px;
+    min-height: 42px;
+    transition: filter .15s;
+}
+
+button:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+.dispatch {
+    background: var(--cyan);
+    color: #07151b;
+    border: 0;
+    width: 100%;
+}
+
+.safety {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+
+.estop {
+    background: #b9253b;
+    color: white;
+    border-color: #f45165;
+    letter-spacing: .5px;
+}
+
+.resume {
+    background: #153b34;
+    color: var(--green);
+    border-color: #347b66;
+}
+
+#notice {
+    min-height: 16px;
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#notice.error {
+    color: var(--red);
+}
+
+.robots {
+    display: grid;
+    gap: 0;
+}
+
+.robot {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.robot:last-child {
+    border-bottom: 0;
+}
+
+.robot-head, .robot-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.robot-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+}
+
+.status {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #263549;
+    color: #c0cfdd;
+}
+
+.status.MOVING {
+    background: #123d45;
+    color: var(--cyan);
+}
+
+.status.BLOCKED {
+    background: #49391f;
+    color: var(--amber);
+}
+
+.status.ESTOPPED {
+    background: #49262e;
+    color: var(--red);
+}
+
+.robot-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 11px 0 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.battery-track {
+    height: 6px;
+    background: #293647;
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.battery-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 9px;
+    transition: width .25s;
+}
+
+.task {
+    color: #b7c5d5;
+    font-size: 12px;
+    margin: 9px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.log {
+    grid-column: 1;
+}
+
+#events {
+    height: 200px;
+    overflow: auto;
+    padding: 5px 16px;
+    scrollbar-color: #405068 transparent;
+}
+
+.event {
+    display: flex;
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid #243040;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.event:last-child {
+    border-bottom: 0;
+}
+
+.event time {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.event .message {
+    overflow-wrap: anywhere;
+}
+
+footer {
+    max-width: 1510px;
+    margin: auto;
+    padding: 0 28px 20px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+@media (max-width: 900px) {
+    main {
+        grid-template-columns: 1fr;
+        padding: 15px;
+    }
+
+    header {
+        padding: 16px;
+    }
+
+    .log {
+        grid-column: auto;
+    }
+
+    footer {
+        padding: 0 15px 16px;
+    }
+}
+
+@media (max-width: 450px) {
+    .metrics {
+        gap: 6px;
+        width: 100%;
+    }
+
+    .metric {
+        min-width: 0;
+        flex: 1;
+        padding: 8px;
+    }
+
+    .metric strong {
+        font-size: 19px;
+    }
+
+    .metric span {
+        font-size: 9px;
+    }
+
+    .panel-head {
+        padding: 12px;
+    }
+
+    .map-body {
+        padding: 8px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>AMR Fleet &amp; Task Dashboard</h1>
+
+        <div id="connection" class="connection" role="status">
+            <span class="dot"></span>
+            <span id="connectionText">Connecting…</span>
+        </div>
+    </div>
+
+    <div class="metrics">
+        <div class="metric">
+            <span>Queued jobs</span>
+            <strong id="queued">—</strong>
+        </div>
+
+        <div class="metric">
+            <span>Completed jobs</span>
+            <strong id="completed">—</strong>
+        </div>
+
+        <div class="metric">
+            <span>Fleet status</span>
+            <strong id="fleetStatus">—</strong>
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Factory floor</h2>
+            <small>12 × 8 GRID · 500 ms</small>
+        </div>
+
+        <div class="map-body">
+            <canvas
+                id="map"
+                aria-label="Factory floor map. Click an unoccupied floor cell to toggle an obstacle."
+            >
+                Your browser does not support Canvas.
+            </canvas>
+
+            <div class="legend">
+                <span>
+                    <i class="swatch" style="--color:#3995c7"></i>
+                    CNC
+                </span>
+                <span>
+                    <i class="swatch" style="--color:#9d80df"></i>
+                    Storage
+                </span>
+                <span>
+                    <i class="swatch" style="--color:#45c793"></i>
+                    Charging
+                </span>
+                <span>
+                    <i class="swatch" style="--color:#6b7280"></i>
+                    Obstacle
+                </span>
+                <span>
+                    <i class="path-key"></i>
+                    Planned route
+                </span>
+                <span>Click floor to toggle an obstacle</span>
+            </div>
+        </div>
+    </section>
+
+    <aside class="side">
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Task dispatch</h2>
+                <small>Pick &amp; place</small>
+            </div>
+
+            <form id="dispatchForm" class="controls">
+                <div class="fields">
+                    <label class="field">
+                        Pickup
+                        <select id="pickup" required></select>
+                    </label>
+
+                    <label class="field">
+                        Dropoff
+                        <select id="dropoff" required></select>
+                    </label>
+                </div>
+
+                <button class="dispatch" id="dispatch" disabled>
+                    DISPATCH JOB
+                </button>
+
+                <div class="safety">
+                    <button
+                        type="button"
+                        class="estop"
+                        id="estop"
+                        disabled
+                    >
+                        ⏹ EMERGENCY STOP
+                    </button>
+
+                    <button
+                        type="button"
+                        class="resume"
+                        id="resume"
+                        disabled
+                    >
+                        ▶ RESUME FLEET
+                    </button>
+                </div>
+
+                <p id="notice" role="status"></p>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Fleet monitor</h2>
+                <small>3 robots</small>
+            </div>
+
+            <div class="robots" id="robots">
+                <p class="robot muted">
+                    Waiting for fleet telemetry…
+                </p>
+            </div>
+        </section>
+
+    </aside>
+
+    <section class="panel log">
+        <div class="panel-head">
+            <h2>Activity log</h2>
+            <small>Latest 15 events</small>
+        </div>
+
+        <div id="events" role="log" aria-live="polite">
+            <p class="muted">Waiting for events…</p>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    AMR simulation · In-memory state · No connection to physical robot hardware
+</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const canvas = $("map");
+const ctx = canvas.getContext("2d");
+
+const colors = {
+    "AMR-01": "#48d9ee",
+    "AMR-02": "#ffbd69",
+    "AMR-03": "#b694ff"
+};
+
+const stationColors = {
+    "CNC-1": "#3995c7",
+    "CNC-2": "#3995c7",
+    "Storage": "#9d80df",
+    "Charging": "#45c793"
+};
+
+let state = null;
+let connected = false;
+let socket;
+let retry = 500;
+let hover = null;
+let busy = new Set();
+let lastEvents = "";
+
+const stations = Object.keys(stationColors);
+
+// Populate station dropdowns.
+
+for (const id of ["pickup", "dropoff"]) {
+    for (const name of stations) {
+        $(id).add(new Option(name, name));
+    }
+}
+
+$("pickup").value = "Storage";
+$("dropoff").value = "CNC-1";
+
+
+function notice(message, error = false) {
+    $("notice").textContent = message;
+    $("notice").className = error ? "error" : "";
+}
+
+
+function controls() {
+    $("dispatch").disabled =
+        !connected || busy.has("tasks");
+
+    $("estop").disabled =
+        !connected ||
+        busy.has("estop") ||
+        state?.fleet_status === "ESTOPPED";
+
+    $("resume").disabled =
+        !connected ||
+        busy.has("resume") ||
+        state?.fleet_status !== "ESTOPPED";
+}
+
+
+// REST API helper
+
+async function post(endpoint, body) {
+    if (!connected) {
+        return notice(
+            "Connection unavailable; reconnecting.",
+            true
+        );
+    }
+
+    if (busy.has(endpoint)) return;
+
+    busy.add(endpoint);
+    controls();
+
+    try {
+        const response = await fetch("/api/" + endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            ...(body === undefined
+                ? {}
+                : {body: JSON.stringify(body)})
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                typeof result.detail === "string"
+                    ? result.detail
+                    : "Invalid request"
+            );
+        }
+
+        const messages = {
+            tasks: result.task
+                ? result.task.id + " queued"
+                : "Job queued",
+
+            "obstacles/toggle": "Obstacle " +
+                (result.blocked ? "added" : "removed"),
+
+            estop: "Fleet stopped",
+            resume: "Fleet resumed"
+        };
+
+        notice(messages[endpoint]);
+
+    } catch (error) {
+        notice(
+            error.message || "Request failed",
+            true
+        );
+
+    } finally {
+        busy.delete(endpoint);
+        controls();
+    }
+}
+
+
+// Task dispatch
+
+$("dispatchForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const pickup = $("pickup").value;
+    const dropoff = $("dropoff").value;
+
+    if (pickup === dropoff) {
+        return notice(
+            "Choose different pickup and dropoff stations.",
+            true
+        );
+    }
+
+    post("tasks", {pickup, dropoff});
+});
+
+$("estop").onclick = () => post("estop");
+$("resume").onclick = () => post("resume");
+
+
+// Canvas dimensions
+
+function cellGeometry() {
+    const rect = canvas.getBoundingClientRect();
+
+    return {
+        rect,
+        cw: rect.width / (state?.width || 12),
+        ch: rect.height / (state?.height || 8)
+    };
+}
+
+
+// Factory floor rendering
+
+function draw() {
+    const {rect, cw, ch} = cellGeometry();
+
+    if (!rect.width || !rect.height) return;
+
+    const dpr = window.devicePixelRatio || 1;
+
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+
+    if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.fillStyle = "#0c1420";
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    const cols = state?.width || 12;
+    const rows = state?.height || 8;
+
+    // Grid lines.
+
+    ctx.strokeStyle = "#223246";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+
+    for (let x = 0; x <= cols; x++) {
+        ctx.moveTo(x * cw, 0);
+        ctx.lineTo(x * cw, rect.height);
+    }
+
+    for (let y = 0; y <= rows; y++) {
+        ctx.moveTo(0, y * ch);
+        ctx.lineTo(rect.width, y * ch);
+    }
+
+    ctx.stroke();
+
+    if (!state) return;
+
+    const center = ([x, y]) => [
+        (x + .5) * cw,
+        (y + .5) * ch
+    ];
+
+    const size = Math.min(cw, ch);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const font = Math.max(
+        7, Math.min(12, size * .19)
+    );
+
+    // Fixed factory stations.
+
+    for (const [name, [x, y]] of Object.entries(state.stations)) {
+        ctx.fillStyle = stationColors[name] + "35";
+
+        ctx.fillRect(
+            x * cw + 2,
+            y * ch + 2,
+            cw - 4,
+            ch - 4
+        );
+
+        ctx.strokeStyle = stationColors[name];
+
+        ctx.strokeRect(
+            x * cw + 2,
+            y * ch + 2,
+            cw - 4,
+            ch - 4
+        );
+
+        ctx.fillStyle = stationColors[name];
+        ctx.font = "700 " + font + "px system-ui";
+
+        ctx.fillText(
+            name,
+            (x + .5) * cw,
+            (y + .84) * ch,
+            cw - 5
+        );
+    }
+
+    // Obstacles.
+
+    for (const [x, y] of state.obstacles) {
+        ctx.fillStyle = "#384253";
+
+        ctx.fillRect(
+            x * cw + 2,
+            y * ch + 2,
+            cw - 4,
+            ch - 4
+        );
+
+        ctx.strokeStyle = "#687486";
+        ctx.beginPath();
+
+        ctx.moveTo(x * cw + 5, y * ch + 5);
+
+        ctx.lineTo(
+            (x + 1) * cw - 5,
+            (y + 1) * ch - 5
+        );
+
+        ctx.moveTo(
+            (x + 1) * cw - 5,
+            y * ch + 5
+        );
+
+        ctx.lineTo(
+            x * cw + 5,
+            (y + 1) * ch - 5
+        );
+
+        ctx.stroke();
+    }
+
+    // Dashed A* paths.
+
+    for (const r of state.robots) {
+        ctx.strokeStyle = colors[r.id];
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = .8;
+        ctx.setLineDash([5, 5]);
+
+        ctx.beginPath();
+        ctx.moveTo(...center([r.x, r.y]));
+
+        for (const cell of r.path) {
+            ctx.lineTo(...center(cell));
+        }
+
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+    }
+
+    // AMR positions.
+
+    for (const r of state.robots) {
+        const [x, y] = center([r.x, r.y]);
+        const color = colors[r.id];
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x, y,
+            size * .28,
+            0, Math.PI * 2
+        );
+
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.strokeStyle = "#0a111b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#09121b";
+        ctx.font = "800 " + font + "px system-ui";
+
+        ctx.fillText(r.id.slice(-2), x, y);
+
+        ctx.font = "700 " +
+            Math.max(7, Math.min(11, size * .17)) +
+            "px system-ui";
+
+        ctx.fillStyle = color;
+
+        ctx.fillText(
+            r.id,
+            x,
+            y - size * .39,
+            cw - 3
+        );
+    }
+
+    // Hover highlight.
+
+    if (hover) {
+        ctx.strokeStyle = "#e4f3ff";
+        ctx.lineWidth = 1.5;
+
+        ctx.strokeRect(
+            hover.x * cw + 2,
+            hover.y * ch + 2,
+            cw - 4,
+            ch - 4
+        );
+    }
+}
+
+
+// Canvas obstacle interaction
+
+function pointerCell(event) {
+    const {rect, cw, ch} = cellGeometry();
+
+    return {
+        x: Math.floor((event.clientX - rect.left) / cw),
+        y: Math.floor((event.clientY - rect.top) / ch)
+    };
+}
+
+canvas.addEventListener("pointermove", event => {
+    hover = pointerCell(event);
+    draw();
+});
+
+canvas.addEventListener("pointerleave", () => {
+    hover = null;
+    draw();
+});
+
+canvas.addEventListener("click", event => {
+    if (!state) return;
+
+    const cell = pointerCell(event);
+
+    if (
+        cell.x < 0 ||
+        cell.y < 0 ||
+        cell.x >= state.width ||
+        cell.y >= state.height
+    ) return;
+
+    const same = ([x, y]) => (
+        x === cell.x && y === cell.y
+    );
+
+    if (
+        Object.values(state.stations).some(same) ||
+        state.robots.some(r => same([r.x, r.y]))
+    ) {
+        return notice(
+            "Stations and occupied cells cannot be blocked.",
+            true
+        );
+    }
+
+    post("obstacles/toggle", cell);
+});
+
+new ResizeObserver(draw).observe(canvas);
+
+
+// Safe DOM element helper
+
+function element(tag, klass, text) {
+    const node = document.createElement(tag);
+
+    if (klass) node.className = klass;
+    if (text !== undefined) node.textContent = text;
+
+    return node;
+}
+
+
+// Dashboard and telemetry updates
+
+function render() {
+    $("queued").textContent = state.queued_jobs;
+    $("completed").textContent = state.completed_jobs;
+    $("fleetStatus").textContent = state.fleet_status;
+
+    $("fleetStatus").className =
+        state.fleet_status === "ACTIVE"
+            ? "active"
+            : "stopped";
+
+    // Robot status cards.
+
+    const cards = state.robots.map(r => {
+        const card = element("article", "robot");
+
+        const head = element("div", "robot-head");
+        const name = element("div", "robot-name");
+
+        const dot = element("i", "swatch round");
+        dot.style.background = colors[r.id];
+
+        name.append(
+            dot,
+            document.createTextNode(r.id)
+        );
+
+        head.append(
+            name,
+            element(
+                "span",
+                "status " + r.status,
+                r.status
+            )
+        );
+
+        const meta = element("div", "robot-meta");
+
+        meta.append(
+            element(
+                "span",
+                "",
+                "Battery " + Math.round(r.battery) + "%"
+            ),
+            element(
+                "span",
+                "",
+                "(" + r.x + ", " + r.y + ") · " + r.activity
+            )
+        );
+
+        // Battery level indicator.
+
+        const track = element("div", "battery-track");
+        const fill = element("div", "battery-fill");
+
+        track.setAttribute("role", "progressbar");
+        track.setAttribute("aria-label", r.id + " battery");
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", "100");
+        track.setAttribute("aria-valuenow", r.battery);
+
+        fill.style.width = r.battery + "%";
+
+        if (r.battery < 20) {
+            fill.style.background = "#ff6474";
+        } else if (r.battery < 40) {
+            fill.style.background = "#ffc774";
+        }
+
+        track.append(fill);
+
+        const t = r.current_task;
+
+        card.append(
+            head,
+            meta,
+            track,
+            element(
+                "p",
+                "task",
+                t
+                    ? t.id + " · " +
+                      t.pickup + " → " +
+                      t.dropoff + " · " +
+                      t.phase
+                    : "No active task"
+            )
+        );
+
+        return card;
+    });
+
+    $("robots").replaceChildren(...cards);
+
+    // Rolling event log.
+
+    const eventKey = JSON.stringify(state.events);
+
+    if (eventKey !== lastEvents) {
+        lastEvents = eventKey;
+
+        const log = $("events");
+
+        const follow =
+            log.scrollHeight -
+            log.scrollTop -
+            log.clientHeight < 35;
+
+        log.replaceChildren(
+            ...state.events.map(event => {
+                const row = element("div", "event");
+
+                const time = element(
+                    "time",
+                    "",
+                    new Date(event.time).toLocaleTimeString()
+                );
+
+                time.dateTime = event.time;
+
+                row.append(
+                    time,
+                    element(
+                        "span",
+                        "message",
+                        event.message
+                    )
+                );
+
+                return row;
+            })
+        );
+
+        if (follow) {
+            log.scrollTop = log.scrollHeight;
+        }
+    }
+
+    controls();
+    draw();
+}
+
+
+// WebSocket connection with automatic reconnection.
+
+function connect() {
+    const scheme =
+        location.protocol === "https:"
+            ? "wss:"
+            : "ws:";
+
+    socket = new WebSocket(
+        scheme + "//" + location.host + "/ws"
+    );
+
+    socket.onopen = () => {
+        retry = 500;
+    };
+
+    socket.onmessage = event => {
+        try {
+            state = JSON.parse(event.data);
+            connected = true;
+
+            $("connection").classList.add("online");
+
+            $("connectionText").textContent =
+                "Live telemetry";
+
+            render();
+
+        } catch (error) {
+            console.error("Telemetry error", error);
+        }
+    };
+
+    socket.onerror = () => socket.close();
+
+    socket.onclose = () => {
+        connected = false;
+
+        $("connection").classList.remove("online");
+
+        $("connectionText").textContent =
+            "Disconnected · reconnecting";
+
+        controls();
+
+        setTimeout(connect, retry);
+
+        retry = Math.min(retry * 2, 10000);
+    };
+}
+
+draw();
+connect();
+
+</script>
+</body>
+</html>
